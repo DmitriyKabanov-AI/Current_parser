@@ -10,11 +10,14 @@ FLAG_FILE = "/opt/airflow/.db_initialized"
 DB_URL = os.getenv("AIRFLOW__DATABASE__SQL_ALCHEMY_CONN",
                    "postgresql+psycopg2://airflow:airflow@postgres/airflow")
 
+# Для создания базы currency подключимся к системной БД postgres
+ADMIN_DB_URL = "postgresql+psycopg2://airflow:airflow@postgres/postgres"
+CURRENCY_DB = "currency"
+
 def wait_for_postgres(max_retries=30, delay=2):
-    """Ожидает доступность PostgreSQL."""
     for i in range(max_retries):
         try:
-            engine = create_engine(DB_URL)
+            engine = create_engine(ADMIN_DB_URL)
             with engine.connect() as conn:
                 conn.execute(text("SELECT 1"))
             print("PostgreSQL доступен.")
@@ -25,23 +28,43 @@ def wait_for_postgres(max_retries=30, delay=2):
     print("PostgreSQL не ответил вовремя.")
     return False
 
-def is_db_initialized():
-    """Проверяет, инициализирована ли база Airflow (наличие таблицы 'dag')."""
+def ensure_currency_db_exists():
+    """Создаёт базу currency, если её нет."""
+    print("Проверка наличия базы данных currency...")
+    try:
+        # Подключаемся к postgres (системная БД)
+        engine = create_engine(ADMIN_DB_URL)
+        with engine.connect() as conn:
+            # Проверяем, существует ли база
+            result = conn.execute(text(f"SELECT 1 FROM pg_database WHERE datname = '{CURRENCY_DB}'"))
+            exists = result.scalar() is not None
+            if not exists:
+                print(f"База данных {CURRENCY_DB} не найдена. Создаём...")
+                # Отключаем autocommit для выполнения DDL
+                conn.execute(text("COMMIT"))
+                conn.execute(text(f"CREATE DATABASE {CURRENCY_DB}"))
+                print(f"База данных {CURRENCY_DB} создана.")
+            else:
+                print(f"База данных {CURRENCY_DB} уже существует.")
+    except Exception as e:
+        print(f"Ошибка при создании базы {CURRENCY_DB}: {e}")
+        raise
+
+def is_airflow_db_initialized():
     if Path(FLAG_FILE).exists():
         return True
     try:
         engine = create_engine(DB_URL)
         inspector = inspect(engine)
         tables = inspector.get_table_names()
-        # В Airflow 2.x есть таблица 'dag' — это надёжный признак инициализации
         if 'dag' in tables:
             return True
     except Exception as e:
-        print(f"Ошибка при проверке БД: {e}")
+        print(f"Ошибка при проверке БД Airflow: {e}")
         return False
     return False
 
-def initialize_db():
+def initialize_airflow_db():
     print("Инициализация базы данных Airflow...")
     subprocess.run(["airflow", "db", "init"], check=True)
     print("Создание пользователя admin...")
@@ -58,24 +81,21 @@ def initialize_db():
         f.write("initialized")
     print("Инициализация завершена.")
 
-def migrate_db():
-    """Обновляет схему БД, если таблицы уже существуют."""
-    print("Обновление схемы базы данных (migrate)...")
-    subprocess.run(["airflow", "db", "migrate"], check=True)
-    print("Схема обновлена.")
-
 def main():
     if not wait_for_postgres():
         print("Не удалось дождаться PostgreSQL. Завершение.")
         sys.exit(1)
 
-    if not is_db_initialized():
-        initialize_db()
-    else:
-        print("База данных уже инициализирована. Выполняю migrate для обновления...")
-        migrate_db()
+    # Создаём базу currency, если её нет
+    ensure_currency_db_exists()
 
-    # Запускаем переданную команду (webserver или scheduler)
+    # Инициализируем Airflow (только если не инициализирован)
+    if not is_airflow_db_initialized():
+        initialize_airflow_db()
+    else:
+        print("База данных Airflow уже инициализирована.")
+
+    # Запускаем переданную команду
     if len(sys.argv) > 1:
         cmd = ["airflow"] + sys.argv[1:]
         print(f"Запуск команды: {' '.join(cmd)}")
