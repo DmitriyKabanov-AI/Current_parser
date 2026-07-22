@@ -12,4 +12,12 @@ datasources:
       sslmode: disable
       postgresVersion: 1300
       timescaledb: false
-    uid: postgres-currency   # этот UID будет использоваться в дашборде
+    uid: postgres-currency
+
+  - name: Loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    jsonData:
+      maxLines: 1000
+    uid: loki
