@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+env/
+venv/
+.venv/
+*.log
+
+# Данные и временные папки (создаются при запуске)
+data/
+loki-data/
+prometheus-data/
+grafana-storage/
+postgres-db-volume/
+*.db
+*.sqlite
+*.sqlite3
+
+# Docker volumes (локальные)
+volumes/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
