@@ -1,11 +1,7 @@
 from datetime import datetime, timedelta
 from airflow import DAG
 from airflow.operators.python import PythonOperator
-import sys
-import os
-
-sys.path.insert(0, '/opt/airflow/scripts')
-from currency_parser import main
+from scripts.currency_parser import main
 
 default_args = {
     'owner': 'analyst',
@@ -17,7 +13,9 @@ default_args = {
 with DAG(
     dag_id='currency_parser',
     default_args=default_args,
-    schedule_interval='0 12 * * *',  # ежедневно в 12:00
+    max_active_runs=1,
+    is_paused_upon_creation=False,
+    schedule='0 12 * * *',  # ежедневно в 12:00 UTC
     catchup=False,
 ) as dag:
     run_parser = PythonOperator(
@@ -25,4 +23,3 @@ with DAG(
         python_callable=main,
     )
 
-    run_parser

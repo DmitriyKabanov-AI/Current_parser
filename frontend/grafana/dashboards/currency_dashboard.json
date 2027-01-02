@@ -1,0 +1,62 @@
+{
+  "uid": "adrzbgg",
+  "title": "Курсы ЦБ РФ",
+  "schemaVersion": 39,
+  "refresh": "1h",
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Курс за единицу валюты, ₽",
+      "datasource": {
+        "type": "postgres",
+        "uid": "postgres-currency"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 20
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "postgres-currency"
+          },
+          "rawSql": "SELECT rate_date, charcode, round(rub_per_unit, 6) AS rub_per_unit FROM currency_changes WHERE rate_date = (SELECT max(rate_date) FROM currency_changes) ORDER BY rub_per_unit DESC",
+          "format": "table",
+          "rawQuery": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Изменение с предыдущей публикации",
+      "datasource": {
+        "type": "postgres",
+        "uid": "postgres-currency"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 20
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "postgres-currency"
+          },
+          "rawSql": "SELECT charcode, round(delta_rub, 6) AS delta_rub, round(delta_pct, 3) AS delta_pct FROM currency_changes WHERE rate_date = (SELECT max(rate_date) FROM currency_changes) ORDER BY abs(delta_pct) DESC NULLS LAST",
+          "format": "table",
+          "rawQuery": true
+        }
+      ]
+    }
+  ]
+}

@@ -7,8 +7,9 @@ datasources:
     database: currency
     user: airflow
     secureJsonData:
-      password: airflow
+      password: $PG_PASSWORD
     jsonData:
+      database: currency
       sslmode: disable
       postgresVersion: 1300
       timescaledb: false

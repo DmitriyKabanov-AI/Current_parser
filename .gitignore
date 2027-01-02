@@ -9,7 +9,6 @@ venv/
 *.log
 
 # Данные и временные папки (создаются при запуске)
-data/
 loki-data/
 prometheus-data/
 grafana-storage/
@@ -17,10 +16,8 @@ postgres-db-volume/
 *.db
 *.sqlite
 *.sqlite3
-
 # Docker volumes (локальные)
 volumes/
-
 # IDE
 .vscode/
 .idea/
@@ -28,3 +25,13 @@ volumes/
 *.swo
 *~
 .DS_Store
+.env
+.env.*
+!.env.example
+*.py[cod]
+.pytest_cache/
+data/*
+!data/reference/
+!data/README.md
+backups/
+logs/
