@@ -6,4 +6,5 @@ COPY --chown=airflow:root scripts scripts
 COPY --chown=airflow:root airflow/scripts dags
 COPY --chown=airflow:root db db
 COPY --chown=airflow:root tests tests
+COPY --chown=airflow:root frontend/grafana/dashboards frontend/grafana/dashboards
 ENV PYTHONPATH=/opt/airflow
